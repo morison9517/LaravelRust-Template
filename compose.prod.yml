@@ -1,0 +1,167 @@
+# =============================================================================
+# compose.prod.yml = 本番用の構成
+#
+#   docker compose -f compose.prod.yml up -d --build     起動
+#   docker compose -f compose.prod.yml logs -f           ログを見る
+#   docker compose -f compose.prod.yml down              停止
+#
+#   ★初回の build は10〜20分かかる(Rust を本番用に最適化してコンパイルするため)。
+#
+#   ★-f compose.prod.yml を毎回付ける。付け忘れると開発用が起動する。
+#   手順の全体は docs/DEPLOY.md。
+#
+# ▼ 開発用(compose.yml)との違い
+#
+#   | | 開発 | 本番 |
+#   | --- | --- | --- |
+#   | イメージ | dev(Rust本体 + watchexec) | **prod(実行ファイル1個 + ビルド済みのフロント)** |
+#   | 画面 | Vite の開発サーバー | **組み立て済みのファイル(Vite は動かさない)** |
+#   | ソースの直結 | あり(保存で作り直し) | **無し** |
+#   | 入口 | アプリが直接 | **Nginx が前に立つ** |
+#   | DBのポート | PCから見える(3312) | **開けない** |
+#   | サービス | app / queue | app / queue / **scheduler(定期実行)** |
+# =============================================================================
+
+# ★プロジェクト名を分ける。同じ名前だと開発用とボリューム(DBのデータ)を共有してしまう。
+name: case_laravel_rust_prod
+
+# app・queue・scheduler は同じイメージを、起動コマンドだけ変えて使う。
+x-laravel: &laravel
+  build:
+    context: .
+    target: prod
+  image: case_laravel_rust_prod-app
+  restart: always
+  env_file:
+    - .env
+  environment:
+    # ★.env の値より優先される。.env を開発用のまま持ってきても本番の動きになる。
+    APP_ENV: production
+    APP_DEBUG: "false"
+    DATABASE_URL: mysql://${DB_USER}:${DB_PASSWORD}@db:3306/${DB_NAME}
+    SERVER_HOST: 0.0.0.0
+    SERVER_PORT: 8002
+    # ★Nginxのヘッダーを信用する範囲(Dockerの内部ネットワーク)。これが無いと
+    #   HTTPSで来ても「HTTPで来た」と勘違いし、ログイン状態の Cookie が安全な形にならない。
+    TRUSTED_PROXIES: 172.16.0.0/12
+  volumes:
+    # 利用者がアップロードしたファイル。ボリュームなので build し直しても消えない。
+    - storage_app:/app/storage/app
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  # ===========================================================================
+  # db = MySQL
+  # ===========================================================================
+  db:
+    image: mysql:8.4
+    restart: always
+
+    # ▼ ★メモリ1GBのサーバーで動かすための設定
+    #   MySQL 8 は既定のままだと 800MB 近く使い、1GBの機械ではOSに強制終了される。
+    #   症状は「たまに502」だけで原因に辿り着きにくい。2GB以上のサーバーなら消してよい。
+    command: >
+      --performance-schema=OFF
+      --innodb-buffer-pool-size=128M
+      --max-connections=30
+      --table-open-cache=200
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Tokyo
+
+    # ★ports を書いていない。本番で開けると世界中からDBにログインを試される。
+
+    volumes:
+      - db_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  # ===========================================================================
+  # app = アプリ本体。起動のたびに未適用のマイグレーションを当ててからリクエストを受ける
+  # ===========================================================================
+  app:
+    <<: *laravel
+    command: ["sh", "-c", "./app migrate --force && exec ./app"]
+    # ★ports を書いていない。お客さんは必ず Nginx を通る。
+
+  # ===========================================================================
+  # queue = キューのワーカー
+  # ===========================================================================
+  queue:
+    <<: *laravel
+    command: ["./app", "queue:work"]
+    depends_on:
+      app:
+        condition: service_started
+
+  # ===========================================================================
+  # scheduler = 定期実行(src/console/mod.rs に書いたタスクを、毎分確認して実行する)
+  # ===========================================================================
+  scheduler:
+    <<: *laravel
+    command: ["./app", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_started
+
+  # ===========================================================================
+  # nginx = リバースプロキシ(静的ファイルの配信・HTTPS の終端)
+  # ===========================================================================
+  nginx:
+    image: nginx:1.31-alpine
+    restart: always
+
+    environment:
+      HTTPS_DOMAIN: ${HTTPS_DOMAIN:-}
+
+    ports:
+      # ★80 はHTTPS化した後も閉じないこと。証明書の更新確認がHTTPで来る。
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      # ▼ ★HTTPとHTTPSの切り替えは、.env の HTTPS_DOMAIN だけで決まる
+      #     HTTPS_DOMAIN が空        → prod.conf(HTTP)
+      #     HTTPS_DOMAIN=example.com → prod-https.conf(HTTPS)
+      #   ★証明書を取る前に HTTPS_DOMAIN を書かないこと。Nginxが起動しなくなる。
+      - ./docker/nginx/prod${HTTPS_DOMAIN:+-https}.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./docker/nginx/app.inc:/etc/nginx/app.inc:ro
+      - certbot_conf:/etc/letsencrypt:ro
+      # 更新確認の受け渡し場所。★:ro を付けないこと(certbot が書き込む)。
+      - certbot_www:/var/www/certbot
+
+    depends_on:
+      - app
+
+  # ===========================================================================
+  # certbot = HTTPS 証明書の取得・更新(★常駐しない。run したときだけ動く)
+  #   使い方は docs/DEPLOY.md の「HTTPSにする」。
+  # ===========================================================================
+  certbot:
+    image: certbot/certbot:latest
+    profiles:
+      - certbot
+    volumes:
+      - certbot_conf:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+
+# =============================================================================
+# 名前付きボリューム
+#   ★down -v は本番では絶対に打たないこと(-v がボリュームごと消す指定)。
+# =============================================================================
+volumes:
+  db_data:
+  storage_app:
+  certbot_conf:
+  certbot_www:

@@ -1,0 +1,14 @@
+# robots.txt = 検索エンジンへの案内(public/ に置いたファイルは、サイト直下でそのまま配られる)
+#
+# ★これは「お願い」であって「見せない設定」ではない。入られて困るものは、必ずログインで守る。
+#   隠したい場所の一覧をここに書くと、かえって案内板になる。
+
+User-agent: *
+
+# ログイン画面やマイページは、検索結果に載せる意味がない。
+Disallow: /login
+Disallow: /register
+Disallow: /dashboard
+Disallow: /api/
+
+Allow: /

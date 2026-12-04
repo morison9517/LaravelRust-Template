@@ -1,0 +1,13 @@
+{
+  // 推薦する拡張機能。このプロジェクトをVSCodeで開くと通知が出て、まとめて入れられる。
+  "recommendations": [
+    // Rust(入力補完・エラーの赤線)。★使うには自分のPCにも Rust(rustup)が要る
+    "rust-lang.rust-analyzer",
+    // 画面(TypeScript / React / Tailwind)
+    "bradlc.vscode-tailwindcss",
+    // Docker
+    "ms-azuretools.vscode-docker",
+    // チーム開発(誰がどの行をいつ書いたか見える)
+    "eamodio.gitlens"
+  ]
+}

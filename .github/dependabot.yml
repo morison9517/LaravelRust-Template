@@ -1,0 +1,59 @@
+# =============================================================================
+# dependabot.yml = 使っている部品の「新しい版が出たよ」を、GitHubに知らせてもらう設定
+#
+#   GitHubに上げておくと、月に1回、更新をまとめたプルリクエストが自動で届く。
+#   ★マージする前に、手元で docker compose up --build して画面が出るか確かめること。
+#   ★Laravel for Rust はまだ 1.0 前(ベータ)。版の番号の真ん中が変わる更新は、
+#     書き方が変わることがある。届いたら公式の UPGRADE.md / docs/upgrade.md を先に読む(docs/SETUP.md)。
+#
+#   要らないときは、このファイルを消すだけ。
+# =============================================================================
+
+version: 2
+
+updates:
+  # Rustの部品(Cargo.toml)
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # 画面の部品(package.json)
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # Dockerfile の土台(Rust本体・Node・Debian)
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # GitHub Actions(.github/workflows/ci.yml)の部品
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+
+  # compose.yml / compose.prod.yml のイメージ(MySQL・Nginx)
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

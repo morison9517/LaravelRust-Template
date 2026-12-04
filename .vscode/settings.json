@@ -1,0 +1,34 @@
+{
+  // チーム共通のエディタ設定。揃える目的は好みの統一ではなく、Gitの差分をきれいに保つこと。
+
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  // ★改行をLFに統一。無いとWindowsとMacの間で「全行変更された」という差分が出る。
+  "files.eol": "\n",
+
+  // Rust は公式の整形(rustfmt。設定は rustfmt.toml)に任せる。
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    "editor.formatOnSave": true
+  },
+
+  // 画面側は npm run check:fix(Vite+ の整形)と同じ4文字字下げ。
+  "[typescript]": { "editor.tabSize": 4 },
+  "[typescriptreact]": { "editor.tabSize": 4 },
+  "[css]": { "editor.tabSize": 4 },
+  "[yaml]": { "editor.tabSize": 2 },
+
+  // Tailwind の @utility / @theme を「知らない書き方」と赤線にしない。
+  "files.associations": { "*.css": "tailwindcss" },
+
+  "editor.rulers": [120],
+
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/public/build": true,
+    "**/storage/framework": true,
+    "**/target": true,
+    "**/Cargo.lock": true,
+    "**/package-lock.json": true
+  }
+}

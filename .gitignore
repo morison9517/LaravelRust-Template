@@ -1,0 +1,41 @@
+# =============================================================================
+# GitHubに上げないもの
+#   1. 秘密のもの / 2. 各自の環境専用 / 3. 自動で作り直せるもの
+#   ★.gitignore はコメントを行の途中に書けない(# 以降もファイル名扱いになる)。
+# =============================================================================
+
+# --- 秘密のもの(絶対に上げない) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- 個人用のメモ(公開したくない手順はこの名前で書く) ---
+*.local.md
+
+# --- Rustが作る成果物(★Cargo.toml と Cargo.lock は必ず上げる) ---
+/target
+/.cargo/config.local.toml
+
+# --- 画面の部品と組み立て結果(npm install / npm run build で作り直せる) ---
+/node_modules
+/.vite
+/public/build
+/public/hot
+/bootstrap/ssr
+
+# --- エディタ / OS(共有したい2つだけ ! で戻す) ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- DBのダンプ・ログ ---
+*.dump
+dump.sql
+*_dump.sql
+backup*.sql
+*.log

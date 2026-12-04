@@ -1,0 +1,12 @@
+# 改行をLFに揃える。★特に .sh はCRLFになるとLinuxコンテナの中で動かなくなる。
+* text=auto eol=lf
+
+*.css diff=css
+*.html diff=html
+*.md diff=markdown
+*.rs diff=rust
+
+*.ico binary
+*.webp binary
+*.png binary
+*.jpg binary
