@@ -40,7 +40,7 @@ docker compose version
 
 ```bash
 git clone <リポジトリのURL>
-cd case_laravel-rust
+cd <リポジトリ名>    # clone でできたフォルダ。リポジトリと同じ名前(例:LaravelRust-Template)
 ```
 
 ### ③ `.env` を作る

@@ -20,7 +20,8 @@
 ## 初回セットアップ
 
 ```bash
-git clone <リポジトリのURL> && cd case_laravel-rust
+git clone <リポジトリのURL>
+cd <リポジトリ名>                    # clone でできたフォルダ。リポジトリと同じ名前(例:LaravelRust-Template)
 cp .env.example .env                 # Windows: Copy-Item .env.example .env
 docker compose up --build
 ```
@@ -206,7 +207,8 @@ Rust の中間生成物は数GBになります。消して作り直せます(次
 
 ```bash
 docker compose down
-docker volume rm case_laravel-rust_cargo_build case_laravel-rust_cargo_target
+docker volume ls -q --filter name=_cargo_   # 名前を確かめる(頭はフォルダ名の小文字。例:laravelrust-template_cargo_build)
+docker volume rm <フォルダ名>_cargo_build <フォルダ名>_cargo_target
 docker compose up
 ```
 
