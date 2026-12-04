@@ -76,25 +76,58 @@ POST /tasks/42/completion
 
 ---
 
-## ディレクトリ構成
+## フォルダの地図
+
+ルート直下のファイルが多く見えますが、**機能を足すときに開くのは ★ の付いた場所だけ**です。
+下に行くほど触る頻度が下がります。いちばん下の段は、ツールが読む設定ファイルです。
 
 ```
-src/app.rs              アプリの配線(認証・ルーティング・ミドルウェア・マイグレーション)
-src/routes/web.rs       画面のルート。api.rs は /api/*(JSON)
-src/http/handlers/      リソースごとのハンドラ。index/create/store/show/edit/update/destroy のみ
-src/http/middleware/    全ページ共通の props(HandleInertiaRequests)など
-src/actions/            複数のハンドラ・ジョブ・定期実行から使う業務処理
-src/models/             モデル。スコープ・ポリシー・ファクトリーも同じファイルに置く
-src/events/ listeners/  ドメインイベントとリスナー(キュー実行可)
-src/console/            CLI コマンドと定期実行(mod.rs の #[schedule::tasks])
-database/               migrations(前進のみ)/ seeders
-resources/js/
-  pages/                1ファイル = 1画面。inertia::render("Tasks/Index", ..) が pages/Tasks/Index.tsx を指す
-  components/ layouts/  部品 / 共通レイアウト
-  types/                props の型(models.ts)と全ページ共通の props(inertia.d.ts)
-tests/                  機能テスト(#[laravel::test] で隔離されたアプリとDB)
-docker/                 開発の自動再ビルド(watchexec)・MySQL 初期化・本番 Nginx
-docs/                   SETUP / ARCHITECTURE / Laravelhelp / DEPLOY
+LaravelRust-Template/
+│
+│ ★ 機能を足すときに触る ─────────────────────────────
+├── src/
+│   ├── routes/web.rs        画面のルート。api.rs は /api/*(JSON)
+│   ├── http/handlers/       リソースごとのハンドラ。index/create/store/show/edit/update/destroy のみ
+│   ├── models/              モデル。スコープ・ポリシー・ファクトリーも同じファイルに置く
+│   ├── actions/             複数のハンドラ・ジョブ・定期実行から使う業務処理
+│   ├── events/ listeners/   ドメインイベントとリスナー(キュー実行可)
+│   └── console/             CLI コマンドと定期実行(mod.rs の #[schedule::tasks])
+├── database/                migrations(前進のみ)/ seeders
+├── resources/
+│   ├── js/pages/            1ファイル = 1画面。inertia::render("Tasks/Index", ..) が pages/Tasks/Index.tsx を指す
+│   ├── js/components/       部品。js/layouts/ は共通レイアウト
+│   ├── js/types/            props の型(models.ts)と全ページ共通の props(inertia.d.ts)
+│   ├── css/app.css          Tailwind の入口
+│   └── views/app.html       HTML の外枠(1枚だけ)
+├── tests/                   機能テスト(#[laravel::test] で隔離されたアプリとDB)
+│
+│ 配線(新しいファイルを足したときに数行)─────────────────
+├── src/lib.rs               モジュールの一覧。ファイルを足したら、ここか親の mod.rs に mod 行を足す
+├── src/app.rs               認証・ルーティング・ミドルウェア・マイグレーションの設定
+├── src/http/middleware/     全ページ共通の props(HandleInertiaRequests)・CSP など
+├── src/config/              設定の構造体
+├── src/main.rs              起動の入口。app.rs を呼ぶだけ
+│
+│ 環境・運用(たまに)──────────────────────────────
+├── compose.yml              開発(app / queue / db / vite)
+├── compose.prod.yml         本番(Nginx・HTTPS)
+├── Dockerfile               開発と本番のイメージ
+├── docker/                  開発の自動再ビルド(watchexec)・MySQL 初期化・本番 Nginx
+├── .env.example             設定の見本。コピーして .env にする
+├── docs/                    SETUP / ARCHITECTURE / Laravelhelp / DEPLOY
+├── .github/                 CI と Dependabot
+├── public/                  そのまま配るファイル(favicon・robots.txt)。build/ は npm run build の出力
+├── storage/                 ログ・アップロード(中身は Git に入れない)
+│
+│ ツールが読むもの(ふだん開かない)────────────────────
+├── Cargo.toml / Cargo.lock            Rust の依存
+├── build.rs                 マイグレーションを足したときに再コンパイルさせる
+├── .cargo/ / rustfmt.toml   cargo と整形の設定
+├── package.json / package-lock.json   npm の依存
+├── vite.config.ts / tsconfig.json     Vite と TypeScript の設定
+├── .vscode/                 エディタ設定と推薦拡張
+├── AGENTS.md / CLAUDE.md / .agents/   AI エージェント向けの説明とスキル
+└── .gitignore ほか          Git・Docker が読む除外設定
 ```
 
 `#[listener]` `#[schedule::tasks]` `#[command]` は**コンパイルされたモジュールから自動で見つかります**。
