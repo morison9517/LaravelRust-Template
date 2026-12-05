@@ -1,5 +1,7 @@
 // ログインとログアウト(GET/POST /login、POST /logout)。
 // 試行制限はメール×IP で 5回/15分(login_limit)。回数は cache 表に置くので、アプリを複数台にしても正しく数えられる。
+// 回数は照合の前に数え(rate_limit::attempt)、成功したらそのメールの分だけ消す。照合の後で数えると(check→hit)、
+// 同時に送られた分は全部が照合まで進んでしまう。
 
 use laravel::auth::Auth;
 use laravel::hash::Password;
@@ -40,13 +42,12 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     // ★IPだけで数えない。ハッカソン会場のように全員が同じ回線だと、1人の失敗で全員が締め出されるため。
     let key = format!("login:{}|{}", login.email, login.request().ip());
 
-    if let Err(too_many) = rate_limit::check(&key, login_limit()).await? {
+    if let Err(too_many) = rate_limit::attempt(&key, login_limit()).await? {
         let minutes = too_many.retry_after().as_secs().div_ceil(60).max(1);
         invalid!(email => format!("ログインの失敗が続いたため、受け付けを止めています。{minutes}分ほど待ってからやり直してください。"));
     }
 
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
-        rate_limit::hit(&key, login_limit()).await?;
         invalid!(email => "メールアドレスかパスワードが違います。");
     };
 

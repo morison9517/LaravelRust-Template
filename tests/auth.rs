@@ -125,6 +125,26 @@ async fn login_locks_after_five_failures(app: Application) -> laravel::Result<()
 }
 
 #[laravel::test]
+async fn email_variants_do_not_reach_the_same_account(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    for email in [
+        "t\u{e0}ro@example.com",
+        "taro@ex\u{e1}mple.com",
+        "\u{ad}taro@example.com",
+        "\u{ff54}aro@example.com",
+    ] {
+        app.post("/login")
+            .from("/login")
+            .form([("email", email), ("password", "password")])
+            .await
+            .assert_guest();
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_dashboard_is_for_logged_in_users_only(app: Application) -> laravel::Result<()> {
     app.get("/dashboard").await.assert_redirect_to("/login");
 
